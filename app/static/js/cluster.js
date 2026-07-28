@@ -461,7 +461,9 @@ function viewLogs(processName) {
             const a = document.createElement('a');
             a.style.display = 'none';
             a.href = url;
-            const stamp = new Date().toISOString().slice(0, 10);
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const stamp = `${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
             a.download = `${processName}_log_${stamp}.txt`;
             document.body.appendChild(a);
             a.click();
