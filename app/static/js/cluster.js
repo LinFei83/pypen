@@ -150,6 +150,13 @@ function formatStatus(status) {
     return STATUS_LABELS[status] || status;
 }
 
+function formatMemory(mb) {
+    if (mb == null || Number.isNaN(Number(mb))) return '—';
+    const n = Number(mb);
+    if (n >= 1024) return `${(n / 1024).toFixed(2)} GiB`;
+    return `${n.toFixed(1)} MiB`;
+}
+
 const STATUS_META = {
     running: { label: '运行中', dot: 'bg-green-500', badge: 'bg-green-100 text-green-700' },
     warning: { label: '重试中', dot: 'bg-yellow-500', badge: 'bg-yellow-100 text-yellow-700' },
@@ -214,6 +221,10 @@ function buildCard(tpl, process) {
     const cpuEl = node.querySelector('[data-role="cpu"]');
     if (cpuEl) {
         cpuEl.textContent = (process.cpu == null) ? '—' : `${process.cpu.toFixed(1)}%`;
+    }
+    const memEl = node.querySelector('[data-role="memory"]');
+    if (memEl) {
+        memEl.textContent = formatMemory(process.memory_mb);
     }
     renderSparkline(node, process.cpu_history || [], kind);
 
@@ -426,6 +437,7 @@ function action(verb, processName) {
                             paused: false,
                             pid: null,
                             cpu: null,
+                            memory_mb: null,
                         };
                     });
                     renderDashboard(lastKnownProcesses);

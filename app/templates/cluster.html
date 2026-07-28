@@ -30,7 +30,7 @@
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cluster.css') }}?v=9" />
     <script defer src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-    <script defer src="{{ url_for('static', filename='js/cluster.js') }}?v=16"></script>
+    <script defer src="{{ url_for('static', filename='js/cluster.js') }}?v=17"></script>
 </head>
 
 <body class="bg-dashboard-bg min-h-screen font-sans text-slate-900">
@@ -183,6 +183,10 @@
                     <div>
                         <div class="stat-label mb-1">CPU 占用</div>
                         <div class="text-sm font-semibold font-mono" data-role="cpu">—</div>
+                    </div>
+                    <div>
+                        <div class="stat-label mb-1">内存占用</div>
+                        <div class="text-sm font-semibold font-mono" data-role="memory">—</div>
                     </div>
                 </div>
                 <div class="cpu-spark mb-4" data-role="cpu-spark">

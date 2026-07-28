@@ -82,6 +82,28 @@ def _cpu_history_for(process_name: str) -> list[float]:
     history = _CPU_HISTORY.get(process_name)
     return [round(v, 2) for v in history] if history else []
 
+def _sample_memory_mb(pid: str | int | None) -> float | None:
+    """采集主进程及子进程 RSS 合计（MiB）。"""
+    if psutil is None or pid in (None, "", "-"):
+        return None
+    try:
+        pid_int = int(pid)
+    except (TypeError, ValueError):
+        return None
+    try:
+        proc = psutil.Process(pid_int)
+        rss = int(proc.memory_info().rss)
+        for child in proc.children(recursive=True):
+            try:
+                rss += int(child.memory_info().rss)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        return rss / (1024 * 1024)
+    except (psutil.NoSuchProcess, psutil.AccessDenied, ProcessLookupError):
+        return None
+    except Exception:
+        return None
+
 def _slug(process_name: str) -> str:
     return process_name.replace(" ", "_")
 
@@ -137,8 +159,11 @@ def s6_svstat(process_name: str) -> dict | None:
     uptime = f"{hours}:{minutes:02d}:{secs:02d}"
 
     cpu_pct: float | None = None
-    if status == "RUNNING" and pid and not paused:
-        cpu_pct = _sample_cpu(process_name, pid)
+    mem_mb: float | None = None
+    if status == "RUNNING" and pid:
+        if not paused:
+            cpu_pct = _sample_cpu(process_name, pid)
+        mem_mb = _sample_memory_mb(pid)
     cpu_history = _cpu_history_for(process_name)
 
     return {
@@ -149,6 +174,7 @@ def s6_svstat(process_name: str) -> dict | None:
         "paused": paused,
         "cpu": round(cpu_pct, 2) if cpu_pct is not None else None,
         "cpu_history": cpu_history,
+        "memory_mb": round(mem_mb, 1) if mem_mb is not None else None,
     }
 
 def list_services() -> list[str]:
@@ -188,6 +214,7 @@ def _placeholder_for(raw_id: str) -> dict:
         "auto_paused": False,
         "cpu": None,
         "cpu_history": [],
+        "memory_mb": None,
     }
 
 _HEAL_COOLDOWN: dict[str, float] = {}
@@ -240,6 +267,7 @@ def _collect_processes() -> list[dict]:
                     "auto_paused": False,
                     "cpu": None,
                     "cpu_history": [],
+                    "memory_mb": None,
                 })
                 continue
         pname = parsed["name"]
