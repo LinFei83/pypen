@@ -633,7 +633,8 @@ async def download_service_log(process_name):
             logger.error(f"Error reading log file for {process_name}: {exc}")
             return jsonify({"status": "error", "message": str(exc)}), 500
 
-        download_name = f"{process_name}_log.txt"
+        stamp = datetime.now().strftime("%Y-%m-%d")
+        download_name = f"{process_name}_log_{stamp}.txt"
         return Response(
             data,
             mimetype="text/plain; charset=utf-8",
