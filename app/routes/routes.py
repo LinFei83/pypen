@@ -395,19 +395,78 @@ def update_process_code(process_name: str) -> None:
     except Exception as exc:
         logger.error(f"git pull during start/restart failed for {process_name}: {exc}")
 
+def _git_pull_env_and_args() -> tuple[dict[str, str], list[str]]:
+    """为非交互 git pull 准备环境变量与额外 -c 参数（Token 优先，否则 SSH）。"""
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    extra: list[str] = []
+
+    token = (
+        env.get("GITHUB_TOKEN")
+        or env.get("GH_TOKEN")
+        or env.get("GIT_TOKEN")
+        or ""
+    ).strip()
+    if token:
+        # 通过环境注入 header，避免改写仓库 remote / 把 token 写进 argv
+        env["GIT_CONFIG_COUNT"] = "1"
+        env["GIT_CONFIG_KEY_0"] = "http.extraHeader"
+        env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: bearer {token}"
+        return env, extra
+
+    ssh_dir = Path.home() / ".ssh"
+    has_key = any(
+        (ssh_dir / name).exists()
+        for name in ("id_ed25519", "id_rsa", "id_ecdsa")
+    )
+    if has_key:
+        env.setdefault(
+            "GIT_SSH_COMMAND",
+            "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new",
+        )
+        # 仅本次 pull：将 https://github.com/ 转为 SSH，不修改仓库内 remote
+        extra = [
+            "-c",
+            "url.git@github.com:.insteadOf=https://github.com/",
+        ]
+    return env, extra
+
+
+def _git_auth_hint(detail: str) -> str:
+    low = detail.lower()
+    if any(
+        s in low
+        for s in (
+            "could not read username",
+            "authentication failed",
+            "permission denied",
+            "terminal prompts disabled",
+            "no such device or address",
+        )
+    ):
+        return (
+            f"{detail}；私有仓库需在容器内提供凭证："
+            "挂载宿主机 ~/.ssh，或设置 GITHUB_TOKEN/GH_TOKEN/GIT_TOKEN"
+        )
+    return detail
+
+
 def _git_pull_workdir(process_name: str, workdir: Path) -> None:
     """在项目目录执行 git pull --ff-only；失败时抛出异常。"""
     if not (workdir / ".git").exists():
         raise RuntimeError(f"{process_name} 不是 git 仓库，无法同步代码")
 
+    env, extra = _git_pull_env_and_args()
+    cmd = ["git", *extra, "pull", "--ff-only"]
     logger.info(f"git pull starting for {process_name} in {workdir}")
     try:
         result = subprocess.run(
-            ["git", "pull", "--ff-only"],
+            cmd,
             cwd=str(workdir),
             capture_output=True,
             text=True,
             timeout=120,
+            env=env,
         )
     except subprocess.TimeoutExpired as exc:
         logger.error(f"git pull timed out for {process_name}")
@@ -427,7 +486,7 @@ def _git_pull_workdir(process_name: str, workdir: Path) -> None:
         return
 
     detail = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
-    raise RuntimeError(f"git pull 失败（{process_name}）：{detail}")
+    raise RuntimeError(f"git pull 失败（{process_name}）：{_git_auth_hint(detail)}")
 
 _PROJECT_CFG_LOCK: asyncio.Lock | None = None
 

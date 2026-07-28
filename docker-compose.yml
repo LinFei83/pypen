@@ -55,11 +55,18 @@ services:
       # 本机一般不需要保活；若 project.toml 里 ping=true 且仍要 ping，可取消下行注释
       # APP_URL: "http://localhost:5000"
       TZ: Asia/Shanghai
+      # 可选：私有 HTTPS 仓库同步用（优先于 SSH）。例：GITHUB_TOKEN=ghp_xxx
+      # GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      # GH_TOKEN: ${GH_TOKEN:-}
+      # GIT_TOKEN: ${GIT_TOKEN:-}
     volumes:
       # 业务配置（已在 .gitignore，勿提交密钥；可写以便仪表盘热登记项目）
       - ./project.toml:/app/project.toml
       # 本地项目目录：宿主机 ./projects/<id> → 容器 /app/projects/<id>
       - ./projects:/app/projects
+      # 私有仓库 git pull：挂载宿主机 SSH 密钥（HTTPS remote 会临时走 SSH）
+      # 无密钥时可改用上方 GITHUB_TOKEN；路径可覆盖：SSH_DIR
+      - ${SSH_DIR:-${HOME}/.ssh}:/root/.ssh:ro
       # 复用宿主机 uv 解释器与包缓存，使宿主机建好的 .venv 在容器内可直接用，避免二次下载
       # 若本机 uv 不在默认路径，可覆盖：UV_SHARE_DIR / UV_CACHE_DIR
       - ${UV_SHARE_DIR:-${HOME}/.local/share/uv}:/root/.local/share/uv
