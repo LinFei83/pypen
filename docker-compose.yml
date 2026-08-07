@@ -6,17 +6,16 @@
 # 说明：即便用本地源码构建，Dockerfile 的 FROM 仍会拉取基础镜像 mysterydemon/pypen；
 # 构建阶段还会下载 s6-overlay。无法直连时依赖下方代理配置。
 #
-# 代理分两层（地址故意不同，不要混用）：
-#   1) build.args  — 构建期用 host 网络，代理地址是 127.0.0.1
-#   2) environment — 运行期 worker 用 uv/pip/git 装包；容器在 bridge 网桥里，
-#      访问宿主机代理必须用 host.docker.internal（见 extra_hosts）
+# 网络：运行期使用 host 模式，与宿主机共享网络栈。
+#   - 仪表盘与各业务项目端口直接占用宿主机端口，无需 ports 映射，新建应用后不必重启容器
+#   - 代理可直接用 127.0.0.1（与构建期一致）
 #
-# 常用覆盖：
-#   PROXY_PORT=7890 docker compose up -d --build          # 改端口（需同时改下面默认值，或设完整 URL）
+# 代理（构建期与运行期均可走本机代理）：
+#   PROXY_PORT=7890 docker compose up -d --build
 #   BUILD_HTTP_PROXY=http://127.0.0.1:7890 \
-#   RUNTIME_HTTP_PROXY=http://host.docker.internal:7890 \
+#   RUNTIME_HTTP_PROXY=http://127.0.0.1:7890 \
 #     docker compose up -d --build
-#   RUNTIME_HTTP_PROXY= docker compose up -d              # 关闭运行时代理（设为空字符串无效时直接注释 environment 里几行）
+#   RUNTIME_HTTP_PROXY= docker compose up -d              # 关闭运行时代理
 
 services:
   pypen:
@@ -34,24 +33,17 @@ services:
     image: pypen:local
     container_name: pypen
     restart: unless-stopped
-    ports:
-      - "23413:5000"
-      # 业务项目端口需自行映射（示例：omi_mini .env 中 PORT=21564）
-      - "21564:21564"
-      # Mobilerun-Cloud：HTTP / WebSocket（HTTP_PORT 默认 13511）
-      - "13511:13511"
-    # 让容器内能解析并访问宿主机上的代理端口
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    # 与宿主机共享网络：业务端口无需映射，新建应用后即刻可访问
+    network_mode: host
     environment:
       PORT: "5000"
-      # 运行时代理：uv / pip / git 会读取这些变量下载 Python 包与克隆仓库
-      HTTP_PROXY: ${RUNTIME_HTTP_PROXY:-http://host.docker.internal:20172}
-      HTTPS_PROXY: ${RUNTIME_HTTPS_PROXY:-${RUNTIME_HTTP_PROXY:-http://host.docker.internal:20172}}
-      http_proxy: ${RUNTIME_HTTP_PROXY:-http://host.docker.internal:20172}
-      https_proxy: ${RUNTIME_HTTPS_PROXY:-${RUNTIME_HTTP_PROXY:-http://host.docker.internal:20172}}
-      ALL_PROXY: ${RUNTIME_ALL_PROXY:-${RUNTIME_HTTP_PROXY:-http://host.docker.internal:20172}}
-      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,host.docker.internal}
+      # 运行时代理：host 模式下可直接访问本机 127.0.0.1
+      HTTP_PROXY: ${RUNTIME_HTTP_PROXY:-http://127.0.0.1:20172}
+      HTTPS_PROXY: ${RUNTIME_HTTPS_PROXY:-${RUNTIME_HTTP_PROXY:-http://127.0.0.1:20172}}
+      http_proxy: ${RUNTIME_HTTP_PROXY:-http://127.0.0.1:20172}
+      https_proxy: ${RUNTIME_HTTPS_PROXY:-${RUNTIME_HTTP_PROXY:-http://127.0.0.1:20172}}
+      ALL_PROXY: ${RUNTIME_ALL_PROXY:-${RUNTIME_HTTP_PROXY:-http://127.0.0.1:20172}}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1}
       # 本机一般不需要保活；若 project.toml 里 ping=true 且仍要 ping，可取消下行注释
       # APP_URL: "http://localhost:5000"
       TZ: Asia/Shanghai
