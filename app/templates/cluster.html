@@ -7,7 +7,8 @@
     <title>用户控制台</title>
     <link rel="shortcut icon" href="{{ url_for('static', filename='images/cluster.svg') }}" type="image/svg+xml" />
 
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    {# 布局依赖 Tailwind；内网浏览器常无法访问官方 CDN，故改为本地 vendor #}
+    <script src="{{ url_for('static', filename='vendor/tailwindcss.js') }}?v=1"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -29,7 +30,7 @@
         };
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cluster.css') }}?v=9" />
-    <script defer src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script defer src="{{ url_for('static', filename='vendor/socket.io.min.js') }}?v=4.7.5"></script>
     <script defer src="{{ url_for('static', filename='js/cluster.js') }}?v=18"></script>
 </head>
 
