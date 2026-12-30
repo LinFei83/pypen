@@ -31,5 +31,5 @@ RUN uv pip install --system --no-cache -r requirements.txt
 RUN mkdir -p /etc/s6/services /var/log/s6 /app/projects
 
 COPY . .
-EXPOSE 5000
+EXPOSE 23412
 CMD ["python3", "start.py"]

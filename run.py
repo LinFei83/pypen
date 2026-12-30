@@ -12,7 +12,7 @@ app = asgi_app
 if __name__ == "__main__":
     try:
         os.makedirs(S6_LOG_DIR, exist_ok=True)
-        port = int(os.environ.get("PORT", 5000))
+        port = int(os.environ.get("PORT", 23412))
         uvicorn.run(
             asgi_app,
             host="0.0.0.0",

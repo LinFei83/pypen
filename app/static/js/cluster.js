@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', function () {
         transports: ['websocket', 'polling'],
         reconnection: true,
         reconnectionDelay: 1000,
-        reconnectionDelayMax: 5000,
+        reconnectionDelayMax: 23412,
         reconnectionAttempts: MAX_RECONNECT_ATTEMPTS,
     });
 

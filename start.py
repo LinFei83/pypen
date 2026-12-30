@@ -7,7 +7,7 @@ def run_update():
     subprocess.run(["python3", "update.py"])
 
 def run_uvicorn():
-    port = os.environ.get("PORT", "5000")
+    port = os.environ.get("PORT", "23412")
     subprocess.run(
         ["uvicorn", "run:app", "--host", "0.0.0.0", "--port", port, "--workers", "1"],
         check=True,

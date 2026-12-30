@@ -36,7 +36,7 @@ services:
     # 与宿主机共享网络：业务端口无需映射，新建应用后即刻可访问
     network_mode: host
     environment:
-      PORT: "5000"
+      PORT: "23412"
       # 运行时代理：host 模式下可直接访问本机 127.0.0.1
       HTTP_PROXY: ${RUNTIME_HTTP_PROXY:-http://127.0.0.1:20172}
       HTTPS_PROXY: ${RUNTIME_HTTPS_PROXY:-${RUNTIME_HTTP_PROXY:-http://127.0.0.1:20172}}
@@ -45,7 +45,7 @@ services:
       ALL_PROXY: ${RUNTIME_ALL_PROXY:-${RUNTIME_HTTP_PROXY:-http://127.0.0.1:20172}}
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1}
       # 本机一般不需要保活；若 project.toml 里 ping=true 且仍要 ping，可取消下行注释
-      # APP_URL: "http://localhost:5000"
+      # APP_URL: "http://localhost:23412"
       TZ: Asia/Shanghai
       # 可选：私有 HTTPS 仓库同步用（优先于 SSH）。例：GITHUB_TOKEN=ghp_xxx
       # GITHUB_TOKEN: ${GITHUB_TOKEN:-}
@@ -72,7 +72,7 @@ services:
           "CMD",
           "python3",
           "-c",
-          "import socket; s=socket.create_connection(('127.0.0.1',5000),3); s.close()",
+          "import socket; s=socket.create_connection(('127.0.0.1',23412),3); s.close()",
         ]
       interval: 30s
       timeout: 5s
